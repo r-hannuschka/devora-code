@@ -1,7 +1,10 @@
-import { DEVORA_CODE_WIDGET, type DevoraCodeWidget, type DevoraCodeWidgetAction } from '@/core/widget';
+import {
+  DEVORA_CODE_WIDGET,
+  type DevoraCodeWidget,
+  type DevoraCodeWidgetAction,
+} from '@/core/widget';
 import { CommonModule } from '@angular/common';
 import {
-  afterNextRender,
   Component,
   computed,
   effect,
@@ -9,12 +12,15 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
-import { Store } from '@ngxs/store';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { ChartConfiguration, ChartType } from 'chart.js';
-import { differenceInSeconds, format, getDaysInMonth } from 'date-fns';
+import { addMonths, differenceInSeconds, format, getDaysInMonth, subMonths } from 'date-fns';
 import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
-import { FetchMonth } from '../../+state/timetracker-state.actions';
-import { TimetrackerStateSelectors } from '../../+state/timetracker-state.selectors';
+import { TimesheetApi } from '@/core/api';
+import { ProjectStateSelectors } from '@/domain/project';
+import { Store } from '@ngxs/store';
+import { of } from 'rxjs';
+import type { TimesData } from '@devora-code/api/core';
 
 @Component({
   selector: 'devora-code-timesheet-chart-widget',
@@ -31,12 +37,21 @@ import { TimetrackerStateSelectors } from '../../+state/timetracker-state.select
 })
 export class TimesheetChartComponent implements DevoraCodeWidget {
   private readonly store = inject(Store);
-  private readonly monthlyData = this.store.selectSignal(TimetrackerStateSelectors.monthData);
+  private readonly timesheetApi = inject(TimesheetApi);
+  private readonly timesheetDir = this.store.selectSignal(ProjectStateSelectors.timesheetDir);
   private readonly currentDate = signal(new Date());
 
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
 
   readonly actions: DevoraCodeWidgetAction[] = [
+    {
+      key: '[Bookings]: previous',
+      icon: 'devora-code-icon-chevron_left',
+    },
+    {
+      key: '[Bookings]: next',
+      icon: 'devora-code-icon-chevron_right',
+    },
     {
       key: '[Bookings]: reload',
       icon: 'devora-code-icon-refresh',
@@ -46,13 +61,40 @@ export class TimesheetChartComponent implements DevoraCodeWidget {
   readonly title = 'Erfasste Zeiten';
 
   actionDispatched({ key }: DevoraCodeWidgetAction): void {
-    if (key === '[Bookings]: reload') {
-      this.fetchMonthData();
+    if (key === '[Bookings]: previous') {
+      this.currentDate.set(subMonths(this.currentDate(), 1));
+    } else if (key === '[Bookings]: next') {
+      this.currentDate.set(addMonths(this.currentDate(), 1));
     }
+  }
+
+  reload(): void {
+    this.monthResource.reload();
+  }
+
+  attached(): void {
+    this.monthResource.reload();
   }
 
   protected readonly currentMonthLabel = computed(() => {
     return format(this.currentDate(), 'MMMM yyyy');
+  });
+
+  private readonly monthResource = rxResource({
+    params: () => ({
+      month: format(this.currentDate(), 'yyyy-MM'),
+      path: this.timesheetDir(),
+    }),
+    stream: ({ params }) => {
+      if (!params.month) {
+        return of<TimesData>({});
+      }
+      return this.timesheetApi.getMonth(params.month, params.path);
+    },
+  });
+
+  private readonly monthlyData = computed(() => {
+    return this.monthResource.value() ?? null;
   });
 
   public lineChartType: ChartType = 'line';
@@ -66,10 +108,6 @@ export class TimesheetChartComponent implements DevoraCodeWidget {
         this.chart.update();
       }
     });
-  }
-
-  attached(): void {
-    this.fetchMonthData();
   }
 
   protected readonly hoursPerDay = computed(() => {
@@ -174,8 +212,4 @@ export class TimesheetChartComponent implements DevoraCodeWidget {
     },
   };
 
-  private fetchMonthData(): void {
-    const month = format(this.currentDate(), 'yyyy-MM');
-    this.store.dispatch(new FetchMonth({ month }));
-  }
 }

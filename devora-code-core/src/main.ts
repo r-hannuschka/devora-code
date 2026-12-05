@@ -8,19 +8,36 @@ import { container } from "tsyringe";
 import * as vscode from "vscode";
 
 // module importieren, muessen wir tun damit sie im bundle sind
+import type { TimesheetCreateBackupCommand } from "@devora-code/api/timesheet";
 import "./app.module";
-import { TimesheetDocumentValidatorService, TimesheetSanitizerService } from "./domain/timesheet";
-import type { TimesheetCreateBackupCommand, TimesheetRestoreBackupCommand } from "@devora-code/api/timesheet";
+import { TimesheetDocumentValidatorService } from "./domain/timesheet";
+import { ProjectRegistrationHandler } from "./presentation/project-registration-handler";
 import { TimesheetRestoreBackupUiHandler } from "./presentation/timesheet-restore-backup.handler";
-import { SessionService } from "./domain/session";
+import { SettingsService } from "./infrastructure/settings";
 
 export async function activate(context: vscode.ExtensionContext) {
+  // 1. Check: Ist dieses Projekt überhaupt für devora-code konfiguriert?
+  const settingsService = container.resolve(SettingsService);
+  const isDevoraProject = Boolean(settingsService.get("projectName"));
+
+  console.log(settingsService.get('projectName'));
+
+  if (!isDevoraProject) {
+    return;
+  }
+
   container.registerInstance(EXTENSION_CONTEXT_TOKEN, context);
+
   const commandRouter = container.resolve(CommandRouter);
 
   // --- Enable Validation
   const timesheetDocumentValidationService = container.resolve(TimesheetDocumentValidatorService);
   timesheetDocumentValidationService.initialize();
+
+  // --- Register Project handler
+  const projectRegistrationHandler = container.resolve(ProjectRegistrationHandler);
+  await projectRegistrationHandler.initialize();
+  context.subscriptions.push(projectRegistrationHandler);
 
   // --- Register Command Listeners
   const webviewDisposable = [
@@ -55,6 +72,11 @@ export async function activate(context: vscode.ExtensionContext) {
     // --- close open timers
     vscode.commands.registerCommand("devora-code.close-open-timers", () => {
       commandRouter.execute({ id: crypto.randomUUID(), type: "timesheet:sanitize-sessions" });
+    }),
+
+    // --- update project registry
+    vscode.commands.registerCommand("devora-code.project-update", () => {
+      commandRouter.execute({ id: crypto.randomUUID(), type: "project:update" });
     }),
 
     // --- we have to otherwise we get an error

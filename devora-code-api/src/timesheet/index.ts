@@ -1,6 +1,7 @@
 // Commands (Types für Webview ↔ Core Kommunikation)
 export * from "./commands/add.command";
 export * from "./commands/delete.command";
+export * from "./commands/get-timesheet.command";
 export * from "./commands/get-month.command";
 export * from "./commands/get-period.command";
 export * from "./commands/history.command";

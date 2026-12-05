@@ -76,9 +76,8 @@ export class TimesheetRepository {
   }
 
   /** Lese-Operationen */
-
-  async getMonth(month: string): Promise<TimesDataDTO | undefined> {
-    return await this.readMonth(month);
+  async getMonth(month: string, path?: Uri): Promise<TimesDataDTO | undefined> {
+    return await this.readMonth(month, path);
   }
 
   async getDay(date: string): Promise<TimeEntryDTO[]> {
@@ -88,9 +87,9 @@ export class TimesheetRepository {
     return monthData[date];
   }
 
-  async getRange(startDate: string, endDate: string): Promise<TimesDataDTO[]> {
+  async getRange(startDate: string, endDate: string, path?: Uri): Promise<TimesDataDTO[]> {
     const fileNames = this.getFilenamesFromRange(startDate, endDate);
-    const fileContents = await Promise.all(fileNames.map((month) => this.getMonth(month)));
+    const fileContents = await Promise.all(fileNames.map((month) => this.getMonth(month, path)));
     return fileContents.filter((data): data is TimesDataDTO => data !== undefined);
   }
 
@@ -129,9 +128,10 @@ export class TimesheetRepository {
 
   // --- private ---
 
-  private async readMonth(month: string): Promise<TimesDataDTO | undefined> {
+  private async readMonth(month: string, path?: Uri): Promise<TimesDataDTO | undefined> {
     try {
-      const raw = await workspace.fs.readFile(Uri.joinPath(this.timesheetStorageDir, `${month}.json`));
+      const filePath = path ?? this.timesheetStorageDir;
+      const raw = await workspace.fs.readFile(Uri.joinPath(filePath, `${month}.json`));
       return JSON.parse(new TextDecoder().decode(raw));
     } catch {
       return undefined;

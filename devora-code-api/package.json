@@ -28,6 +28,10 @@
       "types": "./dist/logger/index.d.ts",
       "default": "./dist/logger/index.ts"
     },
+    "./project": {
+      "types": "./dist/project/index.d.ts",
+      "default": "./dist/project/index.ts"
+    },
     "./session": {
       "types": "./dist/session/index.d.ts",
       "default": "./dist/session/index.ts"

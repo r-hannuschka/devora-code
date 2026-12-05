@@ -6,6 +6,7 @@ import type { TimeEntryList, TimesheetRange } from "@devora-code/api/timesheet";
 import { format, isSameMonth, isWithinInterval } from "date-fns";
 import { singleton } from "tsyringe";
 import { TimesheetRawValidator } from "./timesheet-raw.validator";
+import type { Uri } from "vscode";
 
 @singleton()
 export class TimesheetService {
@@ -79,10 +80,10 @@ export class TimesheetService {
   }
 
   /** Entries eines Datumsbereichs (zurückfiltert offene Timer vom Vormonat) */
-  async getRaw(startDate: string, endDate: string): Promise<TimesDataDTO> {
+  async getRaw(startDate: string, endDate: string, path?: Uri): Promise<TimesDataDTO> {
     // Vormonat einbeziehen, da offene Tasks vom Vormonat noch nicht abgeschlossen sein können
 
-    const months = await this.repository.getRange(startDate, endDate);
+    const months = await this.repository.getRange(startDate, endDate, path);
     const raw = Object.assign({}, ...months) as TimesDataDTO;
     const matches: TimesDataDTO = {};
 
@@ -100,15 +101,15 @@ export class TimesheetService {
   }
 
   /** Alle Entries eines Monats */
-  async getMonth(month: string): Promise<TimesData> {
-    const monthData = await this.repository.getMonth(month);
+  async getMonth(month: string, path?: Uri): Promise<TimesData> {
+    const monthData = await this.repository.getMonth(month, path);
     return monthData ?? {};
   }
 
   /** Alle Entries eines Datumsbereichs als flaches Array mit Aggregation */
-  async getPeriod(startDate: string, endDate?: string): Promise<TimeEntryList> {
+  async getPeriod(startDate: string, endDate?: string, path?: Uri): Promise<TimeEntryList> {
     const entries: TimeEntry[] = [];
-    for (const list of Object.values(await this.getRaw(startDate, endDate ?? dateLocal()))) {
+    for (const list of Object.values(await this.getRaw(startDate, endDate ?? dateLocal(), path))) {
       entries.push(...list);
     }
 

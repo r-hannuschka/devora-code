@@ -1,11 +1,12 @@
 import { PortalRouterService } from '@/core/portal-router';
 import { RunningSessionBannerComponent } from '@/domain/session';
+import { ProjectSelectorComponent } from '@/domain/project';
 import { CdkPortalOutlet, CdkPortalOutletAttachedRef } from '@angular/cdk/portal';
 import { Component, inject } from '@angular/core';
 import { ToolbarComponent } from './components/toolbar.component';
 
 @Component({
-  imports: [CdkPortalOutlet, ToolbarComponent, RunningSessionBannerComponent],
+  imports: [CdkPortalOutlet, ToolbarComponent, RunningSessionBannerComponent, ProjectSelectorComponent],
   selector: 'app-root',
   templateUrl: './app.html',
   host: {

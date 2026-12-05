@@ -4,6 +4,7 @@ import type { Command } from "../../core";
 export interface GetPeriodPayload {
   startDate: string;
   endDate?: string;
+  path?: string;
 }
 
 export type GetPeriodCommand = Command<"timesheet:get-period", GetPeriodPayload>;
