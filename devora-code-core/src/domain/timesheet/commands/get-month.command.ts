@@ -16,22 +16,22 @@ export class GetMonthHandler implements CommandHandler<Record<string, TimeEntry[
 
   async execute(): Promise<TimesData> {
     const service = container.resolve(TimesheetService);
-    const { path } = this.command.payload;
+    const { month, path } = this.command.payload;
 
-    this.logger.debug("executing: month={month}, path={path}", LOG_CONTEXT);
+    this.logger.debug("executing", LOG_CONTEXT, { month, path });
     const pathUri = path ? Uri.parse(path) : null;
 
     if (pathUri) {
       try {
         await workspace.fs.stat(pathUri);
       } catch {
-        this.logger.error("pathDoesNotExist: {path}", LOG_CONTEXT);
+        this.logger.error("pathDoesNotExist", LOG_CONTEXT, { path });
         throw new Error(`Pfad existiert nicht: ${path}`);
       }
     }
 
-    const result = service.getMonth(this.command.payload.month, pathUri ?? undefined);
-    this.logger.debug("completed: {count} entries", LOG_CONTEXT);
+    const result = await service.getMonth(month, pathUri ?? undefined);
+    this.logger.debug("completed", LOG_CONTEXT, { count: Object.values(result).flat().length });
 
     return result;
   }

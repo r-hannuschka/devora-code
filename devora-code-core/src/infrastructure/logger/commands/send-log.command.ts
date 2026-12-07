@@ -15,6 +15,6 @@ export class SendLogHandler implements CommandHandler<void> {
       return;
     }
 
-    logger.log(payload.level, payload.message, payload.context);
+    logger.log(payload.level, payload.message, payload.context, payload.meta);
   }
 }

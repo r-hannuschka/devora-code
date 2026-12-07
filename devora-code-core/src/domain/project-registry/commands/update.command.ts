@@ -18,13 +18,13 @@ export class UpdateProjectHandler implements CommandHandler<UpdateProjectRespons
 
     const uri = workspace.workspaceFolders?.[0]?.uri.toString();
     if (!uri) {
-      this.logger.error("pathDoesNotExist: Keine Workspace-Root gefunden", LOG_CONTEXT);
+      this.logger.error("workspaceRootMissing", LOG_CONTEXT);
       throw new Error("pathDoesNotExist: Keine Workspace-Root gefunden");
     }
 
     const entry = await service.updateProject(uri);
 
-    this.logger.debug("completed: uri={uri}", LOG_CONTEXT);
+    this.logger.debug("completed", LOG_CONTEXT, { uri });
     return entry;
   }
 }

@@ -6,7 +6,7 @@ import type { ProjectEntry } from "@devora-code/api/project";
 
 const REGISTRY_FILENAME = "project-registry.json";
 
-const LOG_CONTEXT = "ProjectRegistry";
+const LOG_CONTEXT = "ProjectRegistry:Repository:ProjectsRepository";
 
 @singleton()
 export class ProjectsRepository {
@@ -26,14 +26,11 @@ export class ProjectsRepository {
     try {
       const raw = await vscode.workspace.fs.readFile(this.registryPath);
       this.cache = JSON.parse(new TextDecoder().decode(raw)) as ProjectEntry[];
-      this.logger.info(`Geladen: ${this.cache.length} Projekte`, LOG_CONTEXT);
-    } catch (error: unknown) {
-
-      console.log(JSON.stringify(error, null, 2));
-
+      this.logger.info("registryLoaded", LOG_CONTEXT, { count: this.cache.length });
+    } catch {
       this.cache = [];
       needsPersist = true;
-      this.logger.info("Neues Registry erstellt", LOG_CONTEXT);
+      this.logger.info("registryCreated", LOG_CONTEXT);
     }
 
     const cleaned = await this.cleanup();
@@ -52,10 +49,10 @@ export class ProjectsRepository {
 
     if (index > -1) {
       this.cache[index] = copy;
-      this.logger.info(`Aktualisiert: ${copy.uri}`, LOG_CONTEXT);
+      this.logger.info("projectUpdated", LOG_CONTEXT, { uri: copy.uri });
     } else {
       this.cache.push(copy);
-      this.logger.info(`Hinzugefügt: ${copy.uri}`, LOG_CONTEXT);
+      this.logger.info("projectAdded", LOG_CONTEXT, { uri: copy.uri });
     }
 
     await this.persist();
@@ -68,7 +65,7 @@ export class ProjectsRepository {
 
   async delete(uri: string): Promise<void> {
     this.cache = this.cache.filter((p) => p.uri !== uri);
-    this.logger.info(`Gelöscht: ${uri}`, LOG_CONTEXT);
+    this.logger.info("projectDeleted", LOG_CONTEXT, { uri });
   }
 
   async findAll(): Promise<ProjectEntry[]> {
@@ -84,14 +81,14 @@ export class ProjectsRepository {
         await vscode.workspace.fs.stat(vscode.Uri.parse(entry.uri));
         valid.push(entry);
       } catch {
-        this.logger.info(`Entfernt: ${entry.uri} existiert nicht mehr`, LOG_CONTEXT);
+        this.logger.info("projectRemoved", LOG_CONTEXT, { uri: entry.uri });
       }
     }
 
     this.cache = valid;
 
     if (this.cache.length !== before) {
-      this.logger.info(`Bereinigt: ${before - this.cache.length} Einträge`, LOG_CONTEXT);
+      this.logger.info("registryCleaned", LOG_CONTEXT, { removed: before - this.cache.length });
       return true;
     }
 

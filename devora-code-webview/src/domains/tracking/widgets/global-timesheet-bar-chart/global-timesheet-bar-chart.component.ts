@@ -152,11 +152,23 @@ export class GlobalTimesheetBarChartComponent implements DevoraCodeWidget {
     });
   });
 
+  // --- Wochentags-Kürzel ---
+  private readonly weekdayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+  protected readonly dayLabels = computed(() => {
+    const year = this.currentDate().getFullYear();
+    const month = this.currentDate().getMonth();
+    const days = getDaysInMonth(new Date(year, month, 1));
+    return Array.from({ length: days }, (_, i) => {
+      const date = new Date(year, month, i + 1);
+      const weekday = this.weekdayNames[date.getDay()];
+      return `${i + 1}. ${weekday}`;
+    });
+  });
+
   public lineChartData = computed((): ChartConfiguration['data'] => {
     const perProject = this.hoursPerDayPerProject();
-    const labels = Array.from({ length: perProject[0]?.data.length ?? 0 }, (_, index) =>
-      String(index + 1),
-    );
+    const labels = this.dayLabels();
 
     const datasets = perProject.map(({ name, data }, projectIndex) => ({
       data,
@@ -179,12 +191,11 @@ export class GlobalTimesheetBarChartComponent implements DevoraCodeWidget {
         stacked: true,
         ticks: {
           callback: function (_val, index) {
-            const day = index + 1;
-            if (day === 1 || day === 8 || day === 15 || day === 22 || day === 29 || day === 31) {
-              return day + '.';
-            }
-            return null;
+            // Alle Label anzeigen, Chart kürzt automatisch bei Platzmangel
+            return null; // labels kommen jetzt über `labels`
           },
+          autoSkip: true,
+          maxTicksLimit: 10,
           maxRotation: 0,
           minRotation: 0,
           color: 'rgba(204, 204, 204, 0.7)',

@@ -8,6 +8,8 @@ import { singleton } from "tsyringe";
 import type { Uri } from "vscode";
 import { workspace } from "vscode";
 
+const LOG_CONTEXT = "Timesheet:Service:TimesheetSanitizerService";
+
 @singleton()
 export class TimesheetSanitizerService {
   private readonly decoder = new TextDecoder();
@@ -40,7 +42,11 @@ export class TimesheetSanitizerService {
     const errors = processed.filter((item) => item.status === "rejected").map((item) => item.reason);
 
     if (errors.length > 0) {
-      this.loggerService.error(`Sanitizing timesheets failed: ${errors.join("\n")}`, "Timesheet Sanitizer");
+      this.loggerService.error(
+        "sanitizeOpenSessionsFailed",
+        LOG_CONTEXT,
+        { errors: errors.map((reason) => (reason instanceof Error ? reason.message : String(reason))) },
+      );
     }
   }
 

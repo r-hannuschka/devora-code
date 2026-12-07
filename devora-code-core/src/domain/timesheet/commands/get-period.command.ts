@@ -15,9 +15,9 @@ export class GetPeriodHandler implements CommandHandler<TimeEntryList> {
 
   async execute(): Promise<TimeEntryList> {
     const service = container.resolve(TimesheetService);
-    const { path } = this.command.payload;
+    const { startDate, endDate, path } = this.command.payload;
 
-    this.logger.debug("executing: startDate={startDate}, endDate={endDate}, path={path}", LOG_CONTEXT);
+    this.logger.debug("executing", LOG_CONTEXT, { startDate, endDate, path });
 
     const pathUri = path ? Uri.parse(path) : undefined;
 
@@ -25,13 +25,13 @@ export class GetPeriodHandler implements CommandHandler<TimeEntryList> {
       try {
         await workspace.fs.stat(pathUri);
       } catch {
-        this.logger.error("pathDoesNotExist: {path}", LOG_CONTEXT);
+        this.logger.error("pathDoesNotExist", LOG_CONTEXT, { path });
         throw new Error(`Pfad existiert nicht: ${path}`);
       }
     }
 
-    const result = service.getPeriod(this.command.payload.startDate, this.command.payload.endDate, pathUri);
-    this.logger.debug("completed: {count} entries", LOG_CONTEXT);
+    const result = await service.getPeriod(startDate, endDate, pathUri);
+    this.logger.debug("completed", LOG_CONTEXT, { count: result.count });
 
     return result;
   }

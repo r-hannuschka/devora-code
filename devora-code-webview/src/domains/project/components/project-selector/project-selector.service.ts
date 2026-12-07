@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import type { ProjectEntry } from '@devora-code/api/project';
 import { Store } from '@ngxs/store';
 import { SetProject } from '../../+state/project-state.actions';
+import { ProjectStateSelectors } from '../../+state/project-state.selectors';
 
 @Service({ autoProvided: false })
 export class ProjectSelectorService {
@@ -13,6 +14,8 @@ export class ProjectSelectorService {
   private readonly listResource = rxResource({
     stream: () => this.projectApi.list(),
   });
+
+  readonly selectedProject = this.store.selectSignal(ProjectStateSelectors.project);
 
   readonly errors = computed(() => {
     const resource = this.listResource;

@@ -19,7 +19,7 @@ export class GetTimesheetHandler implements CommandHandler<TimeEntryList> {
     const { payload } = this.command;
     const { startDate, endDate, path } = payload;
 
-    this.logger.debug("executing: startDate={startDate}, endDate={endDate}, path={path}", LOG_CONTEXT);
+    this.logger.debug("executing", LOG_CONTEXT, { startDate, endDate, path });
 
     const pathUri = path ? Uri.parse(path) : undefined;
 
@@ -28,14 +28,14 @@ export class GetTimesheetHandler implements CommandHandler<TimeEntryList> {
         await workspace.fs.stat(pathUri);
       }
       catch {
-        this.logger.error("pathDoesNotExist: {path}", LOG_CONTEXT);
+        this.logger.error("pathDoesNotExist", LOG_CONTEXT, { path });
         throw new Error(`Pfad existiert nicht: ${path}`);
       }
     }
 
-    const result = service.getPeriod(startDate, endDate, pathUri);
+    const result = await service.getPeriod(startDate, endDate, pathUri);
 
-    this.logger.debug("completed: {count} entries", LOG_CONTEXT);
+    this.logger.debug("completed", LOG_CONTEXT, { count: result.count });
 
     return result;
   }

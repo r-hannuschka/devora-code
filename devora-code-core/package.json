@@ -131,6 +131,18 @@
           "description": "Speicherort der Backups",
           "scope": "resource"
         },
+        "devora-code.linkedProjects": {
+          "type": "array",
+          "title": "Devora Code: Linked Projects",
+          "description": "List of additional project names to include in the timesheet view switcher.",
+          "default": [],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "description": "Name of the project to include"
+          },
+          "scope": "resource"
+        },
         "devora-code.services": {
           "type": "object",
           "title": "Devora Code Services",

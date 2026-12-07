@@ -3,7 +3,6 @@
 // ==========================================================================
 @use './core/reboot';
 
-@use "bootstrap/scss/bootstrap-utilities" as bootstrap;
 @use 'bootstrap/scss/layout/containers' as bs-container;
 @use 'bootstrap/scss/layout/grid' as bs-grid;
 @use 'bootstrap/scss/pagination' as bs-pagination;
@@ -14,6 +13,7 @@
 
 // Material- und Komponenten-Styles
 @use './angular-material';
+@use "bootstrap/scss/bootstrap-utilities" as bootstrap;
 @use './components';
 
 // ==========================================================================

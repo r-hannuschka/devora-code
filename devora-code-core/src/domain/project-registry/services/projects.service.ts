@@ -28,7 +28,20 @@ export class ProjectsService {
   }
 
   async getRegisteredProjects(): Promise<ProjectEntry[]> {
-    return this.repository.findAll();
+    const linkedProjects = this.settings.get("linkedProjects");
+    const ownName = this.settings.get('projectName');
+
+    const projectsList = await this.repository.findAll();
+    return projectsList.filter((project) => {
+      if (ownName && project.projectName === ownName) {
+        return true;
+      }
+
+      if (!linkedProjects || linkedProjects.length === 0) {
+        return false;
+      }
+      return linkedProjects.includes(project.projectName)
+    });
   }
 
   async updateProject(uri: string): Promise<ProjectEntry> {

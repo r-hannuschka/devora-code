@@ -3,12 +3,16 @@
 @if (selectorService.errors()) {
   {{ selectorService.errors() }}
 } @else {
-  <mat-form-field appearance="fill">
-    <mat-label>Projekt</mat-label>
-    <mat-select (selectionChange)="selectorService.select($event.value)">
-      @for (p of projects; track p.uri) {
-        <mat-option [value]="p">
-          {{ p.projectName }}
+  <mat-form-field appearance="fill" class="pt-0">
+    <mat-select
+      [compareWith]="compareProjects"
+      [value]="selectorService.selectedProject()"
+      (selectionChange)="selectorService.select($event.value)"
+      placeholder="Select Project"
+    >
+      @for (project of projects; track project.uri) {
+        <mat-option [value]="project">
+          {{ project.projectName }}
         </mat-option>
       }
     </mat-select>

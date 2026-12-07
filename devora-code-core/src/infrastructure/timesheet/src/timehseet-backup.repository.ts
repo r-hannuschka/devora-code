@@ -4,6 +4,8 @@ import { resolveWorkspaceUri } from "@devora-code/sdk";
 import { singleton } from "tsyringe";
 import { FileType, Uri, workspace } from "vscode";
 
+const LOG_CONTEXT = "Timesheet:Repository:TimesheetBackupRepository";
+
 @singleton()
 export class TimesheetBackupRepository {
   private backupDir: Uri | null = null;
@@ -30,7 +32,7 @@ export class TimesheetBackupRepository {
       return dirEntries.map(([name]) => Uri.joinPath(this.backupStorageDir, name));
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown error";
-      this.loggerService.error(`[Timesheet]: could not list backup files. ${message}`);
+      this.loggerService.error("listBackupsFailed", LOG_CONTEXT, { message });
       throw error;
     }
   }
@@ -42,9 +44,9 @@ export class TimesheetBackupRepository {
       }
 
       await workspace.fs.writeFile(Uri.joinPath(this.backupStorageDir, fileName), bytes);
-      this.loggerService.info(`[Timesheet]: created backup under "${this.backupStorageDir.fsPath}/${fileName}"`);
+      this.loggerService.info("backupCreated", LOG_CONTEXT, { fileName, dir: this.backupStorageDir.fsPath });
     } catch (error) {
-      this.loggerService.error(`[Timesheet]: could not write backup file ${fileName} to ${this.backupStorageDir.fsPath}`);
+      this.loggerService.error("backupWriteFailed", LOG_CONTEXT, { fileName, dir: this.backupStorageDir.fsPath });
       throw error;
     }
   }
@@ -59,7 +61,7 @@ export class TimesheetBackupRepository {
       return workspace.fs.readFile(uri);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "unknown error occured";
-      this.loggerService.error(`[Timesheet]: ${message}`);
+      this.loggerService.error("backupReadFailed", LOG_CONTEXT, { filename, message });
       throw error;
     }
   }
@@ -92,9 +94,9 @@ export class TimesheetBackupRepository {
   private async createBackupDirectory() {
     try {
       await workspace.fs.createDirectory(this.backupStorageDir);
-      this.loggerService.info(`[Timesheet]: created new backup directory "${this.backupStorageDir.fsPath}"`);
+      this.loggerService.info("backupDirectoryCreated", LOG_CONTEXT, { dir: this.backupStorageDir.fsPath });
     } catch (error) {
-      this.loggerService.error(`[Timesheet]: could not create backup directory ${this.backupStorageDir.fsPath}`);
+      this.loggerService.error("backupDirectoryCreateFailed", LOG_CONTEXT, { dir: this.backupStorageDir.fsPath });
       throw error;
     }
   }

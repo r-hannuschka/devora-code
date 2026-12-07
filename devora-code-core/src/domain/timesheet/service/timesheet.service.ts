@@ -8,6 +8,8 @@ import { singleton } from "tsyringe";
 import { TimesheetRawValidator } from "./timesheet-raw.validator";
 import type { Uri } from "vscode";
 
+const LOG_CONTEXT = "Timesheet:Service:TimesheetService";
+
 @singleton()
 export class TimesheetService {
   constructor(
@@ -133,8 +135,8 @@ export class TimesheetService {
     // Validierung nur einmal
     const errors = this.rawValidator.validate(raw, range);
     if (errors !== null) {
-      for (const [_, validationError] of Object.entries(errors)) {
-        this.logger.error(`[Timesheet]: Validierung fehl geschlagen: ${validationError.message}`);
+      for (const [date, validationError] of Object.entries(errors)) {
+        this.logger.error("validationFailed", LOG_CONTEXT, { date, message: validationError.message });
       }
       throw new Error(`Synchronisation ist fehl geschlagen`);
     }
