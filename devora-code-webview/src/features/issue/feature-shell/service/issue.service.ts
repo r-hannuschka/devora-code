@@ -58,8 +58,9 @@ export class IssueService {
 
     if (resource.error()) {
       this.logger.error(
-        `Issues konnten nicht geladen werden. Error: ${resource.error()?.message}`,
-        'IssueService',
+        'issueLoadFailed',
+        'Issue:Service:IssueService',
+        { message: resource.error()?.message },
       );
       return [];
     }

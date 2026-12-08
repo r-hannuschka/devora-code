@@ -13,7 +13,10 @@ $shadowBottomWidth: rem-calc(3px);
 
   width: 100%;
   margin-bottom: 0rem;
-  padding-block-start: 30px;
+
+  &:not(:has(.mdc-text-field--no-label)) {
+    padding-block-start: 30px;
+  }
 
   .mat-mdc-text-field-wrapper {
     overflow: visible !important;

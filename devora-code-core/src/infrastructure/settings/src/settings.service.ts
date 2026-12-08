@@ -9,6 +9,7 @@ export interface CoreSettings {
   timesheetStorageDir: string;
   backupStorageDir: string;
   services: Record<DevoraCodeServices, string>;
+  linkedProjects: string[];
 }
 
 @singleton()

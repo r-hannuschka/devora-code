@@ -1,7 +1,9 @@
 import type { TimesheetApi } from '@/core/api';
-import { computed, signal } from '@angular/core';
+import { ProjectStateSelectors } from '@/domain/project';
+import { computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import type { TimeEntry } from '@devora-code/api/core';
+import { Store } from '@ngxs/store';
 import { of } from 'rxjs';
 
 export interface TimesheetData {
@@ -13,9 +15,10 @@ export interface TimesheetData {
 
 export class TimesheetDatasource {
   private readonly ITEMS_PER_PAGE = 30;
-  private readonly = new Intl.Collator('de', { sensitivity: 'base', usage: 'search' });
+  private readonly store = inject(Store);
 
   private cached: TimeEntry[] = [];
+  private readonly timesheetDirectory = this.store.selectSignal(ProjectStateSelectors.timesheetDir);
 
   private readonly range = signal<{ startAt: string; endAt: string }>({
     startAt: '',
@@ -29,13 +32,13 @@ export class TimesheetDatasource {
   constructor(private readonly api: TimesheetApi) {}
 
   private readonly timeEntryResource = rxResource({
-    params: () => ({ range: this.range() }),
+    params: () => ({ range: this.range(), timesheetDir: this.timesheetDirectory() }),
     stream: ({ params }) => {
       const { startAt, endAt } = params.range ?? {};
       if (!startAt) {
         return of<{ entries: TimeEntry[] }>({ entries: [] });
       }
-      return this.api.getPeriod(startAt, endAt);
+      return this.api.getPeriod(startAt, endAt, params.timesheetDir);
     },
   });
 

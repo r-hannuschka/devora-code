@@ -1,5 +1,5 @@
 import { basename } from "path";
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import { NotificationService } from "@/infrastructure/notification";
 import type { Command } from "@devora-code/api/core";
 import { RegisterCommand, type CommandHandler } from "@devora-code/sdk";
@@ -8,6 +8,8 @@ import { commands, window, workspace } from "vscode";
 import { TimesheetService } from "../service/timesheet.service";
 
 export type TimesheetSyncFromRawCommand = Command<"timesheet:sync-from-raw">;
+
+const LOG_CONTEXT = "Timesheet:Command:TimesheetSyncFromRawHandler";
 
 @RegisterCommand("timesheet:sync-from-raw")
 export class TimesheetSyncFromRawHandler implements CommandHandler<void> {
@@ -37,10 +39,10 @@ export class TimesheetSyncFromRawHandler implements CommandHandler<void> {
       await workspace.fs.delete(activeDocument.uri, { useTrash: false, recursive: false });
       this.notificationService.showInfo(`[Devora Code]: Timesheet sync successful ${activeDocument.fileName}`);
 
-      this.loggerService.info(`[Timesheet]: Synchronisation erfolgreich fuer ${basename(activeDocument.fileName)}`);
+      this.loggerService.info("syncCompleted", LOG_CONTEXT, { fileName: basename(activeDocument.fileName) });
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown error";
-      this.loggerService.error(`[Timesheet]: synchronisation von ${activeDocument.fileName} ist fehl geschlagen. ${message}`);
+      this.loggerService.error("syncFailed", LOG_CONTEXT, { fileName: activeDocument.fileName, message });
       throw new Error(`[Timesheet]: could not sync file ${activeDocument.fileName}. Error: ${message}`);
     }
   }

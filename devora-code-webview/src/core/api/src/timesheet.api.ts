@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import type { TimeEntry } from '@devora-code/api/core';
+import type { TimeEntry, TimesData } from '@devora-code/api/core';
 import type {
   TimeEntryList,
   TimesheetAddEntryPayload,
@@ -11,8 +11,9 @@ import type { Observable } from 'rxjs';
 export interface TimesheetApi {
   openTimesheet(payload: TimesheetOpenPayload): unknown;
   addEntry(payload: TimesheetAddEntryPayload): Observable<TimeEntry[]>;
-  getPeriod(startDate: string, endDate?: string): Observable<TimeEntryList>;
-  getMonth(month: string): Observable<Record<string, TimeEntry[]>>;
+  getPeriod(startDate: string, endDate?: string, path?: string): Observable<TimeEntryList>;
+  getTimesheet(startDate: string, endDate?: string, path?: string): Observable<TimeEntryList>;
+  getMonth(month: string, path?: string): Observable<TimesData>;
 }
 
 export const TimesheetApi = new InjectionToken<TimesheetApi>('Timesheet API');

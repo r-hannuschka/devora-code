@@ -1,6 +1,6 @@
 // tests/helpers/fixtures.ts
+import { LoggerService } from "@devora-code/sdk";
 import { EXTENSION_CONTEXT_TOKEN } from "@/core/constants";
-import { LoggerService } from "@/infrastructure/logger";
 import { NotificationService } from "@/infrastructure/notification";
 import { TimesheetRepository } from "@/infrastructure/timesheet";
 import { container } from "tsyringe";

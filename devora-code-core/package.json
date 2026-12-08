@@ -30,7 +30,7 @@
   "type": "commonjs",
   "main": "./dist/devora-code.js",
   "activationEvents": [
-    "workspaceContains:**/*.devora-timesheet"
+    "onStartupFinished"
   ],
   "contributes": {
     "commands": [
@@ -58,13 +58,38 @@
         "command": "devora-code.close-open-timers",
         "title": "Closes open timers and sanitzes timesheets",
         "category": "Devora Code"
+      },
+      {
+        "command": "devora-code.project-update",
+        "title": "Projekt-Registry aktualisieren",
+        "category": "Devora Code"
       }
     ],
     "menus": {
       "commandPalette": [
         {
+          "command": "devora-code.openWebview",
+          "when": "config.devora-code.projectName != ''"
+        },
+        {
           "command": "devora-code.timesheet-sync-raw",
-          "when": "resourceExtname == .devora-timesheet"
+          "when": "config.devora-code.projectName != '' && resourceExtname == .devora-timesheet"
+        },
+        {
+          "command": "devora-code.create-backup",
+          "when": "config.devora-code.projectName != ''"
+        },
+        {
+          "command": "devora-code.restore-backup",
+          "when": "config.devora-code.projectName != ''"
+        },
+        {
+          "command": "devora-code.close-open-timers",
+          "when": "config.devora-code.projectName != ''"
+        },
+        {
+          "command": "devora-code.project-update",
+          "when": "config.devora-code.projectName != ''"
         }
       ],
       "editor/title": [
@@ -104,6 +129,18 @@
           "type": "string",
           "default": "./.devora-code/backup",
           "description": "Speicherort der Backups",
+          "scope": "resource"
+        },
+        "devora-code.linkedProjects": {
+          "type": "array",
+          "title": "Devora Code: Linked Projects",
+          "description": "List of additional project names to include in the timesheet view switcher.",
+          "default": [],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "description": "Name of the project to include"
+          },
           "scope": "resource"
         },
         "devora-code.services": {

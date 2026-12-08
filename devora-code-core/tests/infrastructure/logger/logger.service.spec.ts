@@ -87,6 +87,52 @@ describe("LoggerService", () => {
   });
 
   // ========================================================================
+  // Meta-Unterstützung (3. Parameter)
+  // ========================================================================
+
+  test("sollte meta-Daten als JSON-Struktur mitschreiben", async ({ loggerService, fs }) => {
+    const logDir = "/storage/booking-data";
+    process.env.LOG_FILE_PATH = logDir;
+    fs.dirs.add(logDir);
+
+    loggerService.error("pathDoesNotExist", "Timesheet:Command:GetMonthHandler", { path: "/tmp/fehlt" });
+    await new Promise((r) => setTimeout(r, 50));
+
+    const logContent = fs.files.get(`${logDir}/devora-code.log`);
+    const entry = JSON.parse(logContent?.trim() ?? "");
+    expect(entry.message).toBe("[Timesheet:Command:GetMonthHandler] pathDoesNotExist");
+    expect(entry.meta).toEqual({ path: "/tmp/fehlt" });
+  });
+
+  test("sollte leeres meta-Objekt nicht ins Log schreiben", async ({ loggerService, fs }) => {
+    const logDir = "/storage/booking-data";
+    process.env.LOG_FILE_PATH = logDir;
+    fs.dirs.add(logDir);
+
+    loggerService.info("Ohne-Meta-Daten", undefined, {});
+    await new Promise((r) => setTimeout(r, 50));
+
+    const logContent = fs.files.get(`${logDir}/devora-code.log`);
+    const entry = JSON.parse(logContent?.trim() ?? "");
+    expect(entry.meta).toBeUndefined();
+  });
+
+  test("sollte meta in allen Levels durchreichen", async ({ loggerService, fs }) => {
+    const logDir = "/storage/booking-data";
+    process.env.LOG_FILE_PATH = logDir;
+    fs.dirs.add(logDir);
+
+    loggerService.debug("debugNachricht", undefined, { count: 1 });
+    loggerService.warn("warnNachricht", undefined, { uri: "file:///x" });
+    await new Promise((r) => setTimeout(r, 50));
+
+    const logContent = fs.files.get(`${logDir}/devora-code.log`);
+    const entries = (logContent ?? "").trim().split("\n").map((line) => JSON.parse(line));
+    expect(entries[0]?.meta).toEqual({ count: 1 });
+    expect(entries[1]?.meta).toEqual({ uri: "file:///x" });
+  });
+
+  // ========================================================================
   // Edge Cases
   // ========================================================================
 

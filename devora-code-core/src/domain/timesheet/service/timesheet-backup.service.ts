@@ -1,15 +1,19 @@
 import { TimesheetBackupRepository, TimesheetRepository } from "@/infrastructure/timesheet";
+import { LoggerService } from "@devora-code/sdk";
 import AdmZip from "adm-zip";
 import { format, isMatch } from "date-fns";
 import { basename, dirname, relative } from "path";
 import { singleton } from "tsyringe";
 import { Uri } from "vscode";
 
+const LOG_CONTEXT = "Timesheet:Service:TimesheetBackupService";
+
 @singleton()
 export class TimesheetBackupService {
   constructor(
     private readonly timesheetRepository: TimesheetRepository,
     private readonly timesheetBackupRepository: TimesheetBackupRepository,
+    private readonly loggerService: LoggerService,
   ) {}
 
   // --- list all existing backups
@@ -28,6 +32,7 @@ export class TimesheetBackupService {
     const timesheetEntries = await this.timesheetRepository.list();
 
     if (timesheetEntries.length === 0) {
+      this.loggerService.warn("backupSkippedNoFiles", LOG_CONTEXT);
       return;
     }
 
@@ -42,6 +47,8 @@ export class TimesheetBackupService {
     const fileName = `${format(Date.now(), "yyyy-MM-dd'T'HH-mm-ss")}.timesheet-backup.zip`;
 
     await this.timesheetBackupRepository.write(fileName, buffer);
+
+    this.loggerService.info("backupCreated", LOG_CONTEXT, { fileName, fileCount: timesheetEntries.length });
   }
 
   async restore(file: string) {
@@ -77,8 +84,23 @@ export class TimesheetBackupService {
         // --- write timesheet
         await this.timesheetRepository.writeFile(fileName, timesData, targetDir);
       } catch (error) {
+        this.loggerService.error(
+          "restoreEntryFailed",
+          LOG_CONTEXT,
+          {
+            file,
+            entry: entry.entryName,
+            message: error instanceof Error ? error.message : String(error),
+          },
+        );
         errors.push({ name: entry.entryName, error });
       }
+    }
+
+    if (errors.length > 0) {
+      this.loggerService.warn("restoreCompletedWithErrors", LOG_CONTEXT, { file, failedEntries: errors.length });
+    } else {
+      this.loggerService.info("restoreCompleted", LOG_CONTEXT, { file, entryCount: zipEntries.length });
     }
 
     return {

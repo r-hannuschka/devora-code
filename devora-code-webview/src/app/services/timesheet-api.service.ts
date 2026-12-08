@@ -1,9 +1,10 @@
 import type { TimesheetApi } from '@/core/api';
 import { inject } from '@angular/core';
-import type { TimeEntry } from '@devora-code/api/core';
+import type { TimeEntry, TimesData } from '@devora-code/api/core';
 import type {
   GetMonthCommand,
   GetPeriodCommand,
+  GetTimesheetCommand,
   TimeEntryList,
   TimesheetAddEntryCommand,
   TimesheetAddEntryPayload,
@@ -26,19 +27,27 @@ export class TimesheetApiService implements TimesheetApi {
     } as TimesheetAddEntryCommand);
   }
 
-  getPeriod(startDate: string, endDate?: string): Observable<TimeEntryList> {
+  getPeriod(startDate: string, endDate?: string, path?: string): Observable<TimeEntryList> {
     return this.vscode.request<TimeEntryList>({
       id: crypto.randomUUID(),
       type: 'timesheet:get-period',
-      payload: { endDate, startDate },
+      payload: { endDate, startDate, path },
     } as GetPeriodCommand);
   }
 
-  getMonth(month: string): Observable<Record<string, TimeEntry[]>> {
-    return this.vscode.request<Record<string, TimeEntry[]>>({
+  getTimesheet(startDate: string, endDate?: string, path?: string): Observable<TimeEntryList> {
+    return this.vscode.request<TimeEntryList>({
+      id: crypto.randomUUID(),
+      type: 'timesheet:get-timesheet',
+      payload: { endDate, startDate, path },
+    } as GetTimesheetCommand);
+  }
+
+  getMonth(month: string, path?: string): Observable<TimesData> {
+    return this.vscode.request<TimesData>({
       id: crypto.randomUUID(),
       type: 'timesheet:get-month',
-      payload: { month },
+      payload: { month, path },
     } as GetMonthCommand);
   }
 

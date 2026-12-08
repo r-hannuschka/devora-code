@@ -1,5 +1,5 @@
 import { EXTENSION_CONTEXT_TOKEN } from "@/core/constants";
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import type { TimesDataDTO } from "@/infrastructure/timesheet";
 import type { TimesheetRange } from "@devora-code/api/timesheet";
 import { AsyncQueue } from "@devora-code/sdk";

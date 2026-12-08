@@ -1,0 +1,10 @@
+.chart-title {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(204, 204, 204, 0.85);
+  pointer-events: none;
+  z-index: 1;
+}

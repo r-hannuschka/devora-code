@@ -1,8 +1,9 @@
-import { IssueApi, LoggerApi, SessionApi, TimesheetApi } from '@/core/api';
+import { IssueApi, LoggerApi, ProjectApi, SessionApi, TimesheetApi } from '@/core/api';
 import { makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
 import { Locale } from 'date-fns';
 import { IssueVsCode } from './jira-vscode';
 import { LoggerVsCode } from './logger-api.service';
+import { ProjectApiService } from './project-api.service';
 import { SessionApiService } from './session-api.service';
 import { TimesheetApiService } from './timesheet-api.service';
 
@@ -36,6 +37,10 @@ export function provideAppApi(): EnvironmentProviders {
     {
       provide: LoggerApi,
       useClass: LoggerVsCode,
+    },
+    {
+      provide: ProjectApi,
+      useClass: ProjectApiService,
     },
   ]);
 }
