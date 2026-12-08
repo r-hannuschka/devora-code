@@ -1,4 +1,4 @@
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import type { TimeEntry, TimesData } from "@devora-code/api/core";
 import type { GetMonthCommand } from "@devora-code/api/timesheet";
 import { RegisterCommand, type CommandHandler } from "@devora-code/sdk";
@@ -18,7 +18,7 @@ export class GetMonthHandler implements CommandHandler<Record<string, TimeEntry[
     const service = container.resolve(TimesheetService);
     const { month, path } = this.command.payload;
 
-    this.logger.debug("executing", LOG_CONTEXT, { month, path });
+    this.logger.debug("monthFetchStarted", LOG_CONTEXT, { month, path });
     const pathUri = path ? Uri.parse(path) : null;
 
     if (pathUri) {
@@ -31,7 +31,10 @@ export class GetMonthHandler implements CommandHandler<Record<string, TimeEntry[
     }
 
     const result = await service.getMonth(month, pathUri ?? undefined);
-    this.logger.debug("completed", LOG_CONTEXT, { count: Object.values(result).flat().length });
+    this.logger.debug("monthFetchCompleted", LOG_CONTEXT, {
+      month,
+      entryCount: Object.values(result).flat().length,
+    });
 
     return result;
   }

@@ -1,7 +1,6 @@
-import { RegisterCommand, type CommandHandler } from "@devora-code/sdk";
 import type { SendLogCommand } from "@devora-code/api/logger";
+import { LoggerService, RegisterCommand, type CommandHandler } from "@devora-code/sdk";
 import { container } from "tsyringe";
-import { LoggerService } from "@/infrastructure/logger";
 
 @RegisterCommand("logger:send-log")
 export class SendLogHandler implements CommandHandler<void> {

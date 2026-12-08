@@ -1,4 +1,4 @@
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import { SettingsService } from "@/infrastructure/settings";
 import { resolveWorkspaceUri } from "@devora-code/sdk";
 import { singleton } from "tsyringe";

@@ -1,5 +1,4 @@
 import type { TimeEntry } from "@devora-code/api/core";
-import { setFsOperations } from "@/infrastructure/logger/service/logger.service";
 import { vi } from "vitest";
 import { FileType, workspace, type Uri } from "vscode";
 
@@ -53,17 +52,6 @@ export function installInMemoryFs(storageDir: string) {
 
   vi.spyOn(workspace.fs, "delete").mockImplementation(async (uri: Uri) => {
     files.delete(uri.path);
-  });
-
-  // LoggerService schreibt Append-Only über node:fs — das In-Memory-FS
-  // fängt appendFileSync/mkdirSync ab, damit Log-Tests den Inhalt prüfen können.
-  setFsOperations({
-    appendFileSync: (path: string, data: string) => {
-      files.set(path, (files.get(path) ?? "") + data);
-    },
-    mkdirSync: (path: string) => {
-      dirs.add(path);
-    },
   });
 
   return {

@@ -1,4 +1,4 @@
-import type { LoggerApi } from '@/core/api';
+import type { LoggerApi, LogMeta } from '@/core/api';
 import { inject, Injectable } from '@angular/core';
 import type { SendLogCommand } from '@devora-code/api/logger';
 import { VsCodeBridge } from './vscode-bridge';
@@ -12,11 +12,16 @@ import { VsCodeBridge } from './vscode-bridge';
 export class LoggerVsCode implements LoggerApi {
   private readonly vscodeBridge = inject(VsCodeBridge);
 
-  private send(level: SendLogCommand['payload']['level'], message: string, context?: string): void {
+  private send(
+    level: SendLogCommand['payload']['level'],
+    message: string,
+    context?: string,
+    meta?: LogMeta,
+  ): void {
     const command: SendLogCommand = {
       id: crypto.randomUUID(),
       type: 'logger:send-log',
-      payload: { level, message, context },
+      payload: { level, message, context, meta },
     };
 
     this.vscodeBridge.request<void>(command).subscribe({
@@ -26,19 +31,19 @@ export class LoggerVsCode implements LoggerApi {
     });
   }
 
-  debug(message: string, context?: string): void {
-    this.send('debug', message, context);
+  debug(message: string, context?: string, meta?: LogMeta): void {
+    this.send('debug', message, context, meta);
   }
 
-  info(message: string, context?: string): void {
-    this.send('info', message, context);
+  info(message: string, context?: string, meta?: LogMeta): void {
+    this.send('info', message, context, meta);
   }
 
-  warn(message: string, context?: string): void {
-    this.send('warn', message, context);
+  warn(message: string, context?: string, meta?: LogMeta): void {
+    this.send('warn', message, context, meta);
   }
 
-  error(message: string, context?: string): void {
-    this.send('error', message, context);
+  error(message: string, context?: string, meta?: LogMeta): void {
+    this.send('error', message, context, meta);
   }
 }

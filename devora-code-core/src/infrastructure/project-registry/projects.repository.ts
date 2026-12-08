@@ -1,7 +1,7 @@
 import { singleton, inject } from "tsyringe";
 import * as vscode from "vscode";
 import { EXTENSION_CONTEXT_TOKEN } from "@/core/constants";
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import type { ProjectEntry } from "@devora-code/api/project";
 
 const REGISTRY_FILENAME = "project-registry.json";
@@ -26,11 +26,11 @@ export class ProjectsRepository {
     try {
       const raw = await vscode.workspace.fs.readFile(this.registryPath);
       this.cache = JSON.parse(new TextDecoder().decode(raw)) as ProjectEntry[];
-      this.logger.info("registryLoaded", LOG_CONTEXT, { count: this.cache.length });
+      this.logger.info("registryLoaded", LOG_CONTEXT, { path: this.registryPath.fsPath, count: this.cache.length });
     } catch {
       this.cache = [];
       needsPersist = true;
-      this.logger.info("registryCreated", LOG_CONTEXT);
+      this.logger.info("registryCreated", LOG_CONTEXT, { path: this.registryPath.fsPath });
     }
 
     const cleaned = await this.cleanup();
@@ -81,7 +81,7 @@ export class ProjectsRepository {
         await vscode.workspace.fs.stat(vscode.Uri.parse(entry.uri));
         valid.push(entry);
       } catch {
-        this.logger.info("projectRemoved", LOG_CONTEXT, { uri: entry.uri });
+        this.logger.warn("projectRemoved", LOG_CONTEXT, { uri: entry.uri, reason: "pathDoesNotExist" });
       }
     }
 

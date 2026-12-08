@@ -1,4 +1,4 @@
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import { TimeEntryDTO, TimesheetRepository, type TimesDataDTO } from "@/infrastructure/timesheet";
 import { dateLocal, normalizeTimeSpan } from "@/util/time";
 import type { TimeEntry, TimesData } from "@devora-code/api/core";
@@ -35,6 +35,9 @@ export class TimesheetService {
 
     const writeEntries = normalizeTimeSpan(entry);
     const written = await this.repository.write(writeEntries);
+
+    this.logger.info("entryAdded", LOG_CONTEXT, { issueKey, startAt, endAt });
+
     return structuredClone(written);
   }
 
@@ -48,10 +51,12 @@ export class TimesheetService {
     const { endAt: insertEndAt, startAt: insertStartAt } = toInsert;
 
     if (activeEndAt !== null) {
+      this.logger.error("timerAlreadyClosed", LOG_CONTEXT, { issueKey: source.issueKey, startAt: source.startAt });
       throw new Error("[Timetracker]: Aktiver Timer wurde schon beendet.");
     }
 
     if (!insertEndAt) {
+      this.logger.error("insertEntryMissingEnd", LOG_CONTEXT, { issueKey: toInsert.issueKey, startAt: insertStartAt });
       throw new Error("[Timetracker]: Eintrag konnte nicht dazwischen geschoben werden da das Ende Datum fehlt.");
     }
 
@@ -64,6 +69,12 @@ export class TimesheetService {
 
     const written = await this.repository.write(newEntries);
     const newActive = written.slice(-1)[0]!;
+
+    this.logger.info("timerSplit", LOG_CONTEXT, {
+      issueKey: source.issueKey,
+      insertStartAt,
+      insertEndAt,
+    });
 
     return {
       written,
@@ -161,6 +172,12 @@ export class TimesheetService {
       // 3. Ergebnis schreiben
       await this.repository.writeFile(file, mergedData);
     }));
+
+    this.logger.info("syncCompleted", LOG_CONTEXT, {
+      from: format(range.minDate, "yyyy-MM-dd"),
+      to: format(range.maxDate, "yyyy-MM-dd"),
+      files: filesToUpdate,
+    });
   }
 
   // ========================================================================

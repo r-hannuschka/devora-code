@@ -2,7 +2,7 @@ import { RegisterCommand, type CommandHandler } from "@devora-code/sdk";
 import type { GetTimesheetCommand, TimeEntryList } from "@devora-code/api/timesheet";
 import { container } from "tsyringe";
 import { Uri, workspace } from "vscode";
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import { TimesheetService } from "../service/timesheet.service";
 
 const LOG_CONTEXT = "Timesheet:Command:GetTimesheetHandler";
@@ -19,7 +19,7 @@ export class GetTimesheetHandler implements CommandHandler<TimeEntryList> {
     const { payload } = this.command;
     const { startDate, endDate, path } = payload;
 
-    this.logger.debug("executing", LOG_CONTEXT, { startDate, endDate, path });
+    this.logger.debug("timesheetFetchStarted", LOG_CONTEXT, { startDate, endDate, path });
 
     const pathUri = path ? Uri.parse(path) : undefined;
 
@@ -35,7 +35,7 @@ export class GetTimesheetHandler implements CommandHandler<TimeEntryList> {
 
     const result = await service.getPeriod(startDate, endDate, pathUri);
 
-    this.logger.debug("completed", LOG_CONTEXT, { count: result.count });
+    this.logger.debug("timesheetFetchCompleted", LOG_CONTEXT, { startDate, endDate, entryCount: result.count });
 
     return result;
   }

@@ -1,10 +1,13 @@
+import { LoggerService } from "@devora-code/sdk";
 import { JiraSettingsService } from "@/infrastructure/settings";
 import type { IssueDetail, IssueList } from "@devora-code/api/issue";
-import { singleton } from "tsyringe";
+import { container, singleton } from "tsyringe";
 import { JiraApiClient } from "../client/jira-api-client";
 import type { IssueListDTO } from "../dtos/jira-issue-list.dto";
 import type { JiraIssueDTO } from "../dtos/jira-issue.dto";
 import { JiraIssueMapper } from "../mapper/jira-issue.mapper";
+
+const LOG_CONTEXT = "Jira:Repository:JiraIssueRepository";
 
 /**
  * Greift auf die Jira REST API v2 zu — Einzeltickets und Listen.
@@ -15,6 +18,8 @@ import { JiraIssueMapper } from "../mapper/jira-issue.mapper";
  */
 @singleton()
 export class JiraIssueRepository {
+  private readonly logger = container.resolve(LoggerService);
+
   constructor(
     private readonly api: JiraApiClient,
     private readonly issueMapper: JiraIssueMapper,
@@ -25,8 +30,19 @@ export class JiraIssueRepository {
    * Holt ein einzelnes IssueByKey aus der Jira API und mappt es.
    */
   async getIssueByKey(issueKey: string): Promise<IssueDetail> {
-    const dto = await this.api.get<JiraIssueDTO>(`/issue/${issueKey}`);
-    return this.issueMapper.mapToIssueDetail(dto);
+    try {
+      const dto = await this.api.get<JiraIssueDTO>(`/issue/${issueKey}`);
+      const issue = this.issueMapper.mapToIssueDetail(dto);
+      this.logger.info("issueFetched", LOG_CONTEXT, { issueKey, key: issue.key });
+      return issue;
+    } catch (error) {
+      this.logger.error(
+        "issueFetchFailed",
+        LOG_CONTEXT,
+        { issueKey, message: error instanceof Error ? error.message : String(error) },
+      );
+      throw error;
+    }
   }
 
   /**
@@ -44,6 +60,7 @@ export class JiraIssueRepository {
 
     const baseQuery = `project = ${projectKey} AND assignee = currentUser()`;
     const jql = doneLabelFilter ? `${baseQuery} AND ${doneLabelFilter}` : baseQuery;
+    this.logger.debug("searchStarted", LOG_CONTEXT, { projectKey, jql });
 
     const response = await this.api.post<IssueListDTO>("/search", {
       jql,
@@ -52,6 +69,10 @@ export class JiraIssueRepository {
     });
 
     const mappedIssues = response.issues.map((dto) => this.issueMapper.mapToIssueListItem(dto));
+    this.logger.info("searchCompleted", LOG_CONTEXT, {
+      total: response.total,
+      returned: mappedIssues.length,
+    });
 
     return {
       total: response.total,

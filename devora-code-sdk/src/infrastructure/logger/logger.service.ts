@@ -1,35 +1,16 @@
-import { AsyncQueue } from "@devora-code/sdk";
 import { singleton } from "tsyringe";
-import { appendFileSync, mkdirSync } from "node:fs";
-import { dirname } from "node:path";
 import { Uri, workspace } from "vscode";
-
-/**
- * Swapbare Dateisystem-Operationen für Tests (In-Memory-FS).
- * Produktion nutzt node:fs; Tests überschreiben via setFsOperations.
- */
-export interface FsOperations {
-  appendFileSync(path: string, data: string, encoding: string): void;
-  mkdirSync(path: string, options: { recursive: boolean }): void;
-}
-
-let fsOperations: FsOperations = { appendFileSync, mkdirSync };
-
-export function setFsOperations(ops: Partial<FsOperations> | null): void {
-  fsOperations = ops === null ? { appendFileSync, mkdirSync } : { ...fsOperations, ...ops };
-}
+import { AsyncQueue } from "../../util/src/async-queue";
 
 /**
  * Strukturierte Log-Einträge: eine JSON-Line pro Eintrag,
- * Append-Only in `.devora-code/devora-code.log`.
+ * Append-Only in `.devora-code/devora-code.log` via workspace.fs.
  *
  * Message-Konvention: actionCode (camelCase, ohne `{}`-Platzhalter).
  * Variable Daten kommen als `meta` (3. Parameter) und werden als JSON-Struktur
  * mit geschrieben — niemals in den Message-String interpolieren.
- * Einzelwerte können direkt übergeben werden (meta: string), alles andere
- * als ein Bundle ({ key: value }).
  */
-export type LogMeta = object;
+export type LogMeta = Record<string, unknown>;
 
 interface LogLine {
   timestamp: string;
@@ -54,13 +35,19 @@ export class LoggerService {
       entry.meta = meta;
     }
 
-    const logLine = JSON.stringify(entry);
+    const logLine = `${JSON.stringify(entry)}\n`;
     this.queue.enqueue(async () => {
       try {
         const logUri = this.logUri;
-        const dir = dirname(logUri.fsPath);
-        fsOperations.mkdirSync(dir, { recursive: true });
-        fsOperations.appendFileSync(logUri.fsPath, `${logLine}\n`, "utf8");
+        let existing = "";
+        try {
+          const buf = await workspace.fs.readFile(logUri);
+          existing = decoder.decode(buf);
+        } catch {
+          // Datei existiert noch nicht – OK
+        }
+
+        await workspace.fs.writeFile(logUri, encoder.encode(existing + logLine));
       } catch {
         // Logging darf den Aufrufer niemals fehlschlagen lassen
       }
@@ -84,7 +71,7 @@ export class LoggerService {
   }
 
   /**
-   * Base-Path für die Log-Datei.
+   * Base-Path für die Log-Datei:
    * - In Tests: Umgebungsvariable `LOG_FILE_PATH` (z.B. `/storage/booking-data`)
    * - In Produktion: `workspace.workspaceFolders[0]?.uri`
    */
@@ -98,3 +85,6 @@ export class LoggerService {
     return Uri.joinPath(baseFolder, ".devora-code", LoggerService.LOG_FILE);
   }
 }
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();

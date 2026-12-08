@@ -1,12 +1,17 @@
 import { ProjectsRepository } from "@/infrastructure/project-registry";
 import { SettingsService } from "@/infrastructure/settings";
 import type { ProjectEntry } from "@devora-code/api/project";
-import { singleton } from "tsyringe";
+import { LoggerService } from "@devora-code/sdk";
+import { container, singleton } from "tsyringe";
 import { Uri } from "vscode";
 import { isAbsolute } from "path";
 
+const LOG_CONTEXT = "ProjectRegistry:Service:ProjectsService";
+
 @singleton()
 export class ProjectsService {
+  private readonly logger = container.resolve(LoggerService);
+
   constructor(
     private readonly repository: ProjectsRepository,
     private readonly settings: SettingsService,
@@ -14,10 +19,16 @@ export class ProjectsService {
 
   async registerProject(uri: string): Promise<void> {
     const projectName = this.settings.get("projectName");
-    if (!projectName) return;
+    if (!projectName) {
+      this.logger.warn("projectRegistrationSkipped", LOG_CONTEXT, { uri, reason: "projectNameMissing" });
+      return;
+    }
 
     const existing = await this.repository.findByUri(uri);
-    if (existing) return;
+    if (existing) {
+      this.logger.debug("projectAlreadyRegistered", LOG_CONTEXT, { uri });
+      return;
+    }
 
     const entry = this.buildEntry(uri, projectName);
     await this.repository.save(entry);
@@ -32,7 +43,7 @@ export class ProjectsService {
     const ownName = this.settings.get('projectName');
 
     const projectsList = await this.repository.findAll();
-    return projectsList.filter((project) => {
+    const filtered = projectsList.filter((project) => {
       if (ownName && project.projectName === ownName) {
         return true;
       }
@@ -42,16 +53,23 @@ export class ProjectsService {
       }
       return linkedProjects.includes(project.projectName)
     });
+    this.logger.debug("registeredProjectsFiltered", LOG_CONTEXT, {
+      total: projectsList.length,
+      returned: filtered.length,
+    });
+    return filtered;
   }
 
   async updateProject(uri: string): Promise<ProjectEntry> {
     const existing = await this.repository.findByUri(uri);
     if (!existing) {
+      this.logger.error("projectNotFound", LOG_CONTEXT, { uri });
       throw new Error(`Projekt mit URI "${uri}" nicht in Registry gefunden`);
     }
 
     const projectName = this.settings.get("projectName");
     if (!projectName) {
+      this.logger.error("projectNameMissing", LOG_CONTEXT, { uri });
       throw new Error("Kein projectName in settings konfiguriert");
     }
 

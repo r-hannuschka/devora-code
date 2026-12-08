@@ -1,4 +1,4 @@
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import { TimesheetRepository } from "@/infrastructure/timesheet";
 import { nowLocal } from "@/util/time";
 import type { TimeEntry, TimesData } from "@devora-code/api/core";
@@ -27,13 +27,19 @@ export class TimesheetSanitizerService {
     const BATCH_SIZE = 10;
 
     let processedCount = 0;
+    let sanitizedCount = 0;
 
     const processed: PromiseSettledResult<void>[] = [];
     while (processedCount < total) {
       const batch = fileList.slice(processedCount, processedCount + BATCH_SIZE);
       processedCount += batch.length;
 
-      const results = await Promise.allSettled(batch.map((file) => this.sanitizeOpenSessions(file)));
+      const results = await Promise.allSettled(
+        batch.map(async (file) => {
+          const sanitized = await this.sanitizeOpenSessions(file);
+          if (sanitized) sanitizedCount++;
+        }),
+      );
       processed.push(...results);
     }
 
@@ -45,14 +51,16 @@ export class TimesheetSanitizerService {
       this.loggerService.error(
         "sanitizeOpenSessionsFailed",
         LOG_CONTEXT,
-        { errors: errors.map((reason) => (reason instanceof Error ? reason.message : String(reason))) },
+        { files: total, errors: errors.map((reason) => (reason instanceof Error ? reason.message : String(reason))) },
       );
+    } else {
+      this.loggerService.info("closeOpenTimersCompleted", LOG_CONTEXT, { files: total, sanitized: sanitizedCount });
     }
   }
 
   // --- Sanitize Open Sessions ---
 
-  private async sanitizeOpenSessions(file: Uri) {
+  private async sanitizeOpenSessions(file: Uri): Promise<boolean> {
     const raw = await workspace.fs.readFile(file);
     const text = this.decoder.decode(raw);
 
@@ -83,7 +91,11 @@ export class TimesheetSanitizerService {
     }
 
     if (isSanitized) {
-      return this.timesheetRepository.writeFile(basename(file.fsPath, ".json"), sanitizedTimesData);
+      this.loggerService.info("openTimersClosed", LOG_CONTEXT, { file: file.fsPath });
+      await this.timesheetRepository.writeFile(basename(file.fsPath, ".json"), sanitizedTimesData);
+      return true;
     }
+
+    return false;
   }
 }

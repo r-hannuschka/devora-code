@@ -2,7 +2,7 @@ import { RegisterCommand, type CommandHandler } from "@devora-code/sdk";
 import { container } from "tsyringe";
 import type { UpdateProjectResponse } from "@devora-code/api/project";
 import { ProjectsService } from "../services/projects.service";
-import { LoggerService } from "@/infrastructure/logger";
+import { LoggerService } from "@devora-code/sdk";
 import { workspace } from "vscode";
 
 const LOG_CONTEXT = "ProjectRegistry:Command:UpdateProjectHandler";
@@ -12,7 +12,7 @@ export class UpdateProjectHandler implements CommandHandler<UpdateProjectRespons
   private readonly logger = container.resolve(LoggerService);
 
   async execute(): Promise<UpdateProjectResponse> {
-    this.logger.debug("executing", LOG_CONTEXT);
+    this.logger.debug("updateStarted", LOG_CONTEXT);
 
     const service = container.resolve(ProjectsService);
 
@@ -24,7 +24,7 @@ export class UpdateProjectHandler implements CommandHandler<UpdateProjectRespons
 
     const entry = await service.updateProject(uri);
 
-    this.logger.debug("completed", LOG_CONTEXT, { uri });
+    this.logger.debug("updateCompleted", LOG_CONTEXT, { uri });
     return entry;
   }
 }
