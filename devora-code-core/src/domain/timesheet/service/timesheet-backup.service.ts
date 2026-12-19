@@ -4,7 +4,7 @@ import AdmZip from "adm-zip";
 import { format, isMatch } from "date-fns";
 import { basename, dirname, relative } from "path";
 import { singleton } from "tsyringe";
-import { Uri } from "vscode";
+import { Uri, workspace } from "vscode";
 
 const LOG_CONTEXT = "Timesheet:Service:TimesheetBackupService";
 
@@ -49,6 +49,9 @@ export class TimesheetBackupService {
     await this.timesheetBackupRepository.write(fileName, buffer);
 
     this.loggerService.info("backupCreated", LOG_CONTEXT, { fileName, fileCount: timesheetEntries.length });
+
+    // --- Cleanup: nur die letzten 10 Backups behalten
+    await this.cleanupOldBackups();
   }
 
   async restore(file: string) {
@@ -107,5 +110,37 @@ export class TimesheetBackupService {
       success: errors.length === 0,
       errors: structuredClone(errors),
     };
+  }
+
+  // --- private ---
+
+  // --- remove old backups, keep only the last 10
+  private async cleanupOldBackups(): Promise<void> {
+    const entries = await this.timesheetBackupRepository.list();
+    const zipFiles = entries
+      .filter((uri) => uri.fsPath.endsWith(".zip"))
+      .sort((a, b) => a.fsPath.localeCompare(b.fsPath)); // Älteste zuerst (alphabetisch = zeitlich)
+
+    if (zipFiles.length <= 10) {
+      return; // Nicht zu viele, nichts zu löschen
+    }
+
+    const toDelete = zipFiles.slice(0, zipFiles.length - 10); // Älteste löschen
+    for (const file of toDelete) {
+      try {
+        await workspace.fs.delete(file);
+        this.loggerService.info("backupDeleted", LOG_CONTEXT, { file: file.fsPath });
+      } catch (error) {
+        this.loggerService.warn("backupDeleteFailed", LOG_CONTEXT, {
+          file: file.fsPath,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    this.loggerService.info("backupCleanupCompleted", LOG_CONTEXT, {
+      deletedCount: toDelete.length,
+      remainingCount: 10,
+    });
   }
 }

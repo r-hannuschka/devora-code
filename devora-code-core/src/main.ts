@@ -11,6 +11,7 @@ import * as vscode from "vscode";
 import type { TimesheetCreateBackupCommand } from "@devora-code/api/timesheet";
 import "./app.module";
 import { TimesheetDocumentValidatorService } from "./domain/timesheet";
+import { TimesheetBackupService } from "./domain/timesheet/service/timesheet-backup.service";
 import { ProjectRegistrationHandler } from "./presentation/project-registration-handler";
 import { TimesheetRestoreBackupUiHandler } from "./presentation/timesheet-restore-backup.handler";
 import { SettingsService } from "./infrastructure/settings";
@@ -20,8 +21,6 @@ export async function activate(context: vscode.ExtensionContext) {
   const settingsService = container.resolve(SettingsService);
   const isDevoraProject = Boolean(settingsService.get("projectName"));
 
-  console.log(settingsService.get('projectName'));
-
   if (!isDevoraProject) {
     return;
   }
@@ -29,6 +28,10 @@ export async function activate(context: vscode.ExtensionContext) {
   container.registerInstance(EXTENSION_CONTEXT_TOKEN, context);
 
   const commandRouter = container.resolve(CommandRouter);
+
+  // --- Create backup at startup (before anything else)
+  const backupService = container.resolve(TimesheetBackupService);
+  await backupService.createBackup();
 
   // --- Enable Validation
   const timesheetDocumentValidationService = container.resolve(TimesheetDocumentValidatorService);
